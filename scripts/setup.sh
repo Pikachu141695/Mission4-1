@@ -27,7 +27,8 @@ if id -nG guestuser | grep -qw devteam; then sudo gpasswd -d guestuser devteam; 
 for user in devuser guestuser; do
   if [ -t 0 ] && sudo passwd -S "$user" | grep -q "^$user L "; then
     echo "$user 계정의 암호를 정합니다."
-    sudo passwd "$user"
+    # 두 번 입력한 값이 다르면 passwd가 실패합니다. 그래도 아래의 shared 설정까지는 진행합니다.
+    sudo passwd "$user" || echo "$user 암호가 정해지지 않았습니다. 나중에 sudo passwd $user 로 정하세요." >&2
   fi
 done
 

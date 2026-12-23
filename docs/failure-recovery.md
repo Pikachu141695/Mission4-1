@@ -315,6 +315,8 @@ secret note
 | `-bash: ./파일: Permission denied` (126) | 파일에 x 없음, 또는 상위 디렉토리에 x 없음 | `ls -l`, `namei -l` |
 | `/bin/bash: ./파일: Permission denied` | 스크립트에 x는 있으나 r 없음 | `ls -l` |
 | `sudo: ./파일: command not found` (1) | 파일에 x가 하나도 없음, 또는 파일이 없음 | `ls -l` |
+| `sudo: unable to execute ./파일: Permission denied` (1) | 다른 부류에는 x가 있지만 `sudo -u`로 지정한 계정의 부류에는 없음 | `ls -l`, `id 계정` |
+| `ls: cannot open directory ...: Permission denied` | 디렉토리에 r 없음, 또는 상위 디렉토리에 x 없음 | `ls -ld 디렉토리`가 되면 r, 안 되면 상위 디렉토리 |
 | `rm: cannot remove ...: Permission denied` | 상위 디렉토리에 w나 x 없음 | `ls -ld 상위디렉토리` |
 | `rm: cannot remove ...: Operation not permitted` | sticky bit 디렉토리에 있는 남의 파일 | `ls -ld` 권한 끝의 `t` |
 
