@@ -201,7 +201,7 @@ ls: cannot access 'report.txt': No such file or directory
 - 두 시도에서 파일 권한은 444로 같았고 디렉토리 권한만 755에서 555로 달랐습니다. 첫 번째는 디렉토리에 w가 있어 삭제됐고, 두 번째는 w가 없어 거부됐습니다.
 - `remove write-protected regular file` 물음은 `rm` 프로그램이 쓰기 금지 파일을 정말 지울지 확인하는 것이고, 권한 검사가 아닙니다. 두 시도 모두 `y`라고 답했지만 결과가 달랐고, `-f`로 물음을 건너뛰어도 디렉토리 권한은 넘어서지 못했습니다.
 
-예외가 두 가지 있습니다. `root`는 디렉토리에 w가 없어도 삭제하고([root](../README.md#root로-작업하면-위험한-이유)), sticky bit가 켜진 디렉토리에서는 w가 있어도 남의 파일을 삭제할 수 없습니다([sticky bit](../README.md#sticky-bit)).
+예외가 두 가지 있습니다. `root`는 디렉토리에 w가 없어도 삭제하고([root](extra.md#root로-작업하면-위험한-이유)), sticky bit가 켜진 디렉토리에서는 w가 있어도 남의 파일을 삭제할 수 없습니다([sticky bit](../README.md#sticky-bit)).
 
 ### 대조 실험: 파일 권한과 디렉토리 권한 바꿔 보기
 
