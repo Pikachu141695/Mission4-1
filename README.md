@@ -9,7 +9,7 @@
 | 만든 것 | 점검 체크리스트 1장, 거부 3종의 복구 기록, 계정별 접근 범위 표, 스크립트 2개 |
 | 사용 기술 | Linux 계정과 그룹, 파일 권한(`chmod`, `chown`), `sudo`, Bash, Docker 컨테이너 |
 | 확인한 환경 | Ubuntu 22.04.5 LTS 컨테이너, sudo를 쓸 수 있는 일반 계정 `labuser` |
-| 필수 요구사항 | 기능 6가지, 증거 자료, 제약 사항, 개발 환경을 모두 충족 |
+| 필수 요구사항 | 달성표의 필수 31개 중 30개 충족, 1개 일부 충족(만든 컨테이너를 다음 미션에서 이어 쓰기) |
 | 보너스 과제 | 1개 중 1개 완료 (계정별 접근 범위 표) |
 | 자동 확인 | `scripts/check.sh`의 20개 항목이 새 컨테이너에서 모두 통과 |
 | 결과 링크 | [체크리스트](docs/checklist.md), [거부와 복구](docs/failure-recovery.md), [접근 범위 표](docs/bonus.md) |
@@ -24,7 +24,7 @@
 | 2 | [두 번의 삭제](#두-번의-삭제-결과가-달랐던-이유) | 같은 읽기 전용(444) 파일이 디렉토리에 쓰기 권한이 있으면 지워지고 없으면 남습니다. 파일을 지키려면 디렉토리를 봅니다. |
 | 3 | [공유 디렉토리](#목표-3-공유-디렉토리와-권한-세-자리) | 권한 2770은 주인(`root`)과 `devteam`만 쓰게 합니다. 마지막 0 때문에 팀 밖의 `guestuser`는 아무것도 못 합니다. |
 | 4 | [같은 문구, 다른 원인](#목표-4-같은-거부-문구와-서로-다른-원인) | 거부 문구가 같아도 원인은 파일일 수도, 위 디렉토리일 수도 있습니다. 확인 명령으로 갈라 필요한 권한만 고칩니다. |
-| 5 | [프로세스와 sudo](#목표-5-프로세스-실행-계정과-sudo-범위) | 같은 `sleep`도 `sudo`로 띄우면 `root`의 것이라 일반 계정이 끄지 못합니다. 실행 계정이 할 수 있는 일을 정합니다. |
+| 5 | [프로세스와 sudo](#목표-5-프로세스-실행-계정과-sudo-범위) | 같은 `sleep`도 `sudo`로 띄우면 `root`의 것이라 일반 계정이 직접 보낸 `kill`은 거부됩니다. 실행 계정이 할 수 있는 일을 정합니다. |
 | 6 | [계정별 접근 표](docs/bonus.md#접근-범위-표) | 세 계정이 두 디렉토리에서 목록 보기, 만들기, 들어가기를 어디까지 하는지 한 표로 비교합니다(보너스). |
 | 7 | [777과 sticky bit](#777-권한이-위험한-이유) | 모두에게 연 디렉토리(777)에서는 남이 내 파일을 지웁니다. sticky bit(남의 파일을 지키는 표시)를 켜면 거부됩니다. |
 
@@ -69,7 +69,7 @@ sudo -u guestuser ls shared
 | 읽기, 실행, 진입 거부의 오류 메시지 원문 | O | `cat: notes.txt: Permission denied`, `-bash: cd: box: Permission denied` | [읽기](docs/failure-recovery.md#1-읽기-거부), [실행](docs/failure-recovery.md#2-실행-거부), [진입](docs/failure-recovery.md#3-디렉토리-진입-거부) |
 | 각 거부를 복구한 명령어 | O | `chmod u+r notes.txt`, `chmod u+x run.sh`, `chmod u+x box` | [표](docs/failure-recovery.md#한눈에-보기) |
 | 같은 메시지의 원인을 가른 확인 명령어와 점검 절차 | O | `namei -l`이 `data.txt - Permission denied`에서 멈춤 | [원인 구분](docs/failure-recovery.md#4-같은-문구-다른-원인), [절차](docs/failure-recovery.md#점검-절차) |
-| GitHub 저장소, Markdown 문서, 출력은 텍스트, 암호와 키 없음 | O | 스크린샷 없음. 암호 입력 줄에는 값이 없음 | [저장소](https://github.com/Pikachu141695/mission4-1), [환경](#실습-환경) |
+| GitHub 저장소, Markdown 문서, 출력은 텍스트, 암호와 키 없음 | O | 스크린샷 없음. 암호 입력 줄에는 값이 없음 | [저장소](https://github.com/Pikachu141695/Mission4-1), [환경](#실습-환경) |
 
 ### 기능 요구 사항
 
@@ -81,7 +81,7 @@ sudo -u guestuser ls shared
 | 444 파일 삭제 1차: 그대로 삭제 | O | `ls: cannot access 'report.txt': No such file or directory` | [기록](#두-번의-삭제-결과가-달랐던-이유) |
 | 2차: 444로 다시 만들고 디렉토리 w를 뺀 뒤 삭제 | O | `rm: cannot remove 'report.txt': Permission denied` | [기록](#두-번의-삭제-결과가-달랐던-이유), [코드](scripts/check.sh#L50-L55) |
 | 일반 계정으로 수행, 남은 파일과 메시지로 판정, 뒤에 w 복원 | O | `chmod 755 /srv/practice` 뒤 `drwxr-xr-x` | [기록](docs/checklist.md#5-읽기-전용-파일-삭제-실험) |
-| `/srv/practice/shared`를 `devteam` 구성원만 읽고 쓰게 설정 | O | `2770 drwxrws--- root devteam /srv/practice/shared` | [설명](#목표-3-공유-디렉토리와-권한-세-자리), [코드](scripts/setup.sh#L35-L39) |
+| `/srv/practice/shared`를 `devteam` 구성원만 읽고 쓰게 설정 | O | `2770 drwxrws--- root devteam /srv/practice/shared` | [기록](docs/checklist.md#7-공유-디렉토리-그룹-경계), [설명](#목표-3-공유-디렉토리와-권한-세-자리), [코드](scripts/setup.sh#L35-L39) |
 | `devuser`의 읽기와 쓰기 성공, `guestuser`의 거부를 모두 기록 | O | `touch: cannot touch '/srv/practice/shared/guest.txt': Permission denied` | [기록](#거부를-만드는-자리), [코드](scripts/check.sh#L37-L43) |
 | 읽기, 실행, 진입 거부를 `/srv/practice` 안에서 일반 계정으로 만들고 복구 | O | `cat notes.txt`, `./run.sh`, `cd box`가 거부 후 복구됨 | [기록](docs/failure-recovery.md#1-읽기-거부), [코드](scripts/check.sh#L57-L70) |
 | 2줄짜리 `run.sh`에 x를 주고 빼며 종료 코드 확인 | O | `-bash: ./run.sh: Permission denied`는 126, `sudo: ./run.sh: command not found`는 1 | [기록](docs/failure-recovery.md#2-실행-거부) |
@@ -97,6 +97,7 @@ sudo -u guestuser ls shared
 | 실행 결과와 오류 메시지는 실제 실행에서 얻기 | O | 모든 출력은 터미널 기록 원문 | [다시 실행한 결과](#스크립트로-다시-만들기) |
 | 선택의 이유와 두 시도가 달랐던 이유를 설명으로 작성 | O | 목표마다 "이렇게 정한 이유"를 적음 | [예](#두-번의-삭제-결과가-달랐던-이유) |
 | Ubuntu 22.04 컨테이너, `NET_ADMIN`, 포트 20022와 15034, 종료 방지 | O | `CapAdd=[CAP_NET_ADMIN] Init=true` | [실습 환경](#실습-환경) |
+| 만든 컨테이너를 삭제하지 않고 다음 미션에서 이어 쓰기 | △ | 4-2는 새 컨테이너로 진행함. 같은 상태는 스크립트로 다시 만듦 | [다시 만들기](#스크립트로-다시-만들기) |
 | sudo를 쓸 수 있는 일반 계정으로 시작 (`useradd -G sudo`, `passwd`) | O | `uid=1000(labuser) gid=1000(labuser) groups=1000(labuser),27(sudo)` | [실습 환경](#실습-환경) |
 
 ### 보너스 과제
@@ -128,11 +129,11 @@ sudo -u guestuser ls shared
 
 ### 팀원끼리도 서로의 파일을 못 지우게 할 수 있나요?
 
-디렉토리에 sticky bit를 켜면(3770) 파일 주인, 디렉토리 주인, `root`만 지우거나 이름을 바꿀 수 있습니다. 이때 거부 문구는 `Operation not permitted`로 달라지고, 파일 내용 고치기는 막지 않습니다. 이 저장소의 `shared`는 구성원이 함께 정리하는 곳이라 2770으로 두었습니다. ([기록](#sticky-bit))
+디렉토리에 sticky bit를 켜면(3770) 파일 주인, 디렉토리 주인, `root`만 지우거나 이름을 바꿀 수 있습니다. 이때 거부 문구는 `Operation not permitted`로 달라집니다. 이 실습에서는 남의 파일 내용을 고치는 것은 막히지 않았지만, 커널 설정 `fs.protected_regular`가 2인 서버(Ubuntu 22.04의 기본값)에서는 `>>`로 덧붙이는 것도 거부됩니다. 이 저장소의 `shared`는 구성원이 함께 정리하는 곳이라 2770으로 두었습니다. ([기록](#sticky-bit))
 
 ### 같은 팀인데 남이 만든 파일을 못 고치는 건 왜인가요?
 
-setgid(안에 만든 파일이 디렉토리의 그룹을 이어받는 설정)가 없으면 새 파일이 만든 사람의 개인 그룹이 됩니다. 또 umask(새 파일에서 미리 빼는 권한)가 022면 그룹의 w가 빠진 644가 됩니다. 그래서 `shared`는 setgid를 켠 2770이고, `devuser`의 umask는 0002입니다. ([setgid](docs/extra.md#setgid), [umask](docs/extra.md#umask와-chmod))
+setgid(안에 만든 파일이 디렉토리의 그룹을 이어받는 설정)가 없으면 새 파일이 만든 사람의 개인 그룹이 됩니다. 또 umask(새 파일에서 미리 빼는 권한)가 022면 그룹의 w가 빠진 644가 됩니다. 그래서 `shared`는 setgid를 켠 2770으로 두었습니다. `devuser`의 umask는 따로 바꾸지 않아도 0002였습니다. ([setgid](docs/extra.md#setgid), [umask](docs/extra.md#umask와-chmod))
 
 ### 그룹이 있는데 ACL은 언제 쓰나요?
 
@@ -192,7 +193,7 @@ uid=1000(labuser) gid=1000(labuser) groups=1000(labuser),27(sudo)
 
 ## 스크립트로 다시 만들기
 
-새 `ubuntu:22.04` 컨테이너에서 처음부터 만드는 순서입니다. 저장소 폴더에서 시작합니다.
+새 `ubuntu:22.04` 컨테이너에서 처음부터 만드는 순서입니다. 저장소 폴더에서 시작합니다. Windows에서는 줄 끝 문자가 바뀌면 스크립트가 실행되지 않으므로 `git clone -c core.autocrlf=false https://github.com/Pikachu141695/Mission4-1`로 받습니다.
 
 ```bash
 # 호스트: 컨테이너 만들기
@@ -363,11 +364,11 @@ labuser@m41-lab:/srv/practice/rwx$ cat d/a.txt
 hello
 ```
 
-**이렇게 정한 이유.** 거부를 만들 때는 `chmod u-r`처럼 한 칸만 바꾸는 기호 표기를, 상태를 통째로 정할 때는 `chmod 555`, `chmod 2770`처럼 숫자 표기를 썼습니다. 한 칸만 바꿔야 원인이 하나로 좁혀집니다.
+**이렇게 정한 이유.** 읽기, 실행, 진입 거부를 만들 때는 `chmod u-r`처럼 한 칸만 바꾸는 기호 표기를, 삭제 실험처럼 상태를 통째로 정할 때는 `chmod 555`, `chmod 2770`처럼 숫자 표기를 썼습니다. 한 칸만 바꿔야 원인이 하나로 좁혀집니다.
 
 **한계와 규모.** 소유자 1명, 그룹 1개, 나머지라는 구분으로는 "이 계정 하나만 추가" 같은 요구를 표현할 수 없습니다. 이때는 [ACL](docs/extra.md#acl)을 씁니다. 또 `root`는 r과 w 검사, 디렉토리의 x 검사를 건너뜁니다([root](docs/extra.md#root로-작업하면-위험한-이유)).
 
-**바꾸면.** 파일 권한을 000으로 해도 디렉토리에 w와 x가 있으면 삭제할 수 있습니다. 파일 내용을 지키려면 파일 권한을, 파일이 없어지지 않게 하려면 디렉토리 권한을 제한해야 합니다.
+**바꾸면.** 파일 권한을 000으로 해도 디렉토리에 w와 x가 있으면 삭제할 수 있습니다. 파일을 그 자리에서 못 고치게 하려면 파일 권한을, 지우거나 같은 이름으로 바꿔치기하지 못하게 하려면 디렉토리 권한을 제한해야 합니다.
 
 ## 목표 3. 공유 디렉토리와 권한 세 자리
 
@@ -506,7 +507,7 @@ labuser@m41-lab2:/srv/practice$ ./none.sh; echo $?
 127
 ```
 
-`chmod u+x run.sh`로 복구하면 `./run.sh`가 `labuser`를 출력하고 종료 코드는 0입니다([거부 기록 2장](docs/failure-recovery.md#2-실행-거부)).
+x만 없으면 `chmod u+x run.sh`로 복구됩니다. `./run.sh`가 `labuser`를 출력하고 종료 코드는 0입니다([거부 기록 2장](docs/failure-recovery.md#2-실행-거부)). 바로 위의 `chmod u=x`처럼 r이 없으면 `chmod u+r`이 필요합니다.
 
 **저장소에서.** 구분에 쓴 명령과 순서는 [거부 기록 4장](docs/failure-recovery.md#4-같은-문구-다른-원인)에 있고, `scripts/check.sh`의 `deny` 함수는 실패했다는 것만이 아니라 거부 문구까지 확인합니다.
 
@@ -522,7 +523,7 @@ labuser@m41-lab2:/srv/practice$ ./none.sh; echo $?
 
 ### 실행 계정을 확인해야 하는 이유
 
-프로세스가 무엇을 읽고 지울 수 있는지는 프로그램 이름이 아니라 실행 계정이 정합니다. `root`로 도는 서비스에 실수나 취약점이 있으면 서버의 거의 모든 파일이 영향을 받습니다. 같은 `sleep`도 띄운 방법에 따라 계정이 다르고, `root`의 것은 일반 계정이 종료하지 못합니다.
+프로세스가 무엇을 읽고 지울 수 있는지는 프로그램 이름이 아니라 실행 계정이 정합니다. `root`로 도는 서비스에 실수나 취약점이 있으면 서버의 거의 모든 파일이 영향을 받습니다. 같은 `sleep`도 띄운 방법에 따라 계정이 다르고, `root`의 `sleep`에 일반 계정이 직접 보낸 `kill`은 거부됩니다.
 
 ```text
 labuser@m41-lab:~$ ps -eo user:20,pid,comm | grep sleep
@@ -629,7 +630,7 @@ total 4
 -r--r--r-- 1 devuser devuser 15 Dec 23 08:44 result.txt
 ```
 
-같은 팀 안에서도 필요합니다. 2770에서는 `devuser2`가 `devuser`의 444 파일을 지웠고, 3770에서는 거부됩니다. 삭제와 이름 바꾸기만 막으므로 `memo.txt`(664)의 내용은 함께 고칠 수 있습니다. 기타에 x가 없으면 `t` 대신 대문자 `T`로 표시됩니다.
+같은 팀 안에서도 필요합니다. 2770에서는 `devuser2`가 `devuser`의 444 파일을 지웠고, 3770에서는 거부됩니다. 막는 것은 삭제와 이름 바꾸기라서, 이 실습에서는 `memo.txt`(664)의 내용을 함께 고칠 수 있었습니다. 커널 설정 `fs.protected_regular`가 2인 서버(Ubuntu 22.04의 기본값)에서는 sticky 디렉토리 안의 남의 파일에 `>>`로 덧붙이는 것도 `Permission denied`가 됩니다. 기타에 x가 없으면 `t` 대신 대문자 `T`로 표시됩니다.
 
 ```text
 labuser@m41-lab2:/srv/practice$ ls -ld /srv/practice/shared
