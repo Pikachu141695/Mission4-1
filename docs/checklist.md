@@ -30,6 +30,43 @@
 | sudo로 띄운 프로세스의 실행 계정 | `ps -eo user:20,pid,comm \| grep sleep` | `root                     432 sleep` |
 | 일반 계정의 root 프로세스 종료 시도 | `kill 432` | `-bash: kill: (432) - Operation not permitted` |
 
+### 확인 명령어를 고른 이유
+
+같은 것을 볼 수 있는 명령이 여럿이면, 권한 판단에 필요한 값이 빠지지 않고 다음 행동까지 정할 수 있는 쪽을 골랐습니다.
+
+| 확인할 것 | 고른 명령어 | 고른 이유 | 다른 명령어로도 되는가 |
+|---|---|---|---|
+| 서버 운영체제 | `grep PRETTY_NAME /etc/os-release` | 버전이 적힌 한 줄만 나옴 | `cat /etc/os-release`도 됨. 필요 없는 줄까지 나옴 |
+| 계정의 그룹 소속 | `id 계정` | 이름과 함께 커널이 판단에 쓰는 번호(UID, GID), 기본 그룹과 추가 그룹의 구분이 나옴 | `groups 계정`도 소속은 보여 줌. 번호가 없음 |
+| 그룹의 구성원 | `getent group devteam` | 계정이 아니라 그룹 쪽에서 구성원을 봄. 서버가 설정한 계정 저장소를 모두 조회함 | `grep devteam /etc/group`도 여기서는 같은 결과. 계정을 중앙 서버에서 관리하면 파일에는 없을 수 있음 |
+| 계정 전환 | `su - 계정` 뒤 `whoami` | 프롬프트 모양이 아니라 실제 실행 주체의 이름을 확인 | `id -un`도 같은 이름을 보여 줌 |
+| 디렉토리의 소유자와 권한 | `ls -ld` | `-d`가 있어야 안의 목록이 아니라 디렉토리 자신이 나옴 | `stat -c '%a %A %U %G %n'`도 됨. 2770 같은 숫자가 바로 필요할 때 씀 |
+| 삭제 결과 | `rm` 뒤 `ls -l 파일` | `rm`의 메시지만 보지 않고 파일이 남았는지 따로 확인 | `test -e 파일; echo $?`도 됨. 남은 파일의 권한은 안 보임 |
+| 공유 디렉토리의 허용과 거부 | 그 계정으로 `cat`, `touch`, `ls` 실행 | 권한 값을 읽고 짐작하지 않고 실제로 되는지 확인 | `sudo -u 계정 명령`도 됨. 로그인 없이 명령 하나만 확인할 때 씀 |
+| 거부 대상의 복구 상태 | `ls -l`, `ls -ld`, `./run.sh` | 권한 글자가 돌아온 것과 실제로 동작하는 것을 함께 확인 | `namei -l`도 됨. 경로 전체를 볼 때 씀 |
+| 프로세스의 실행 계정 | `ps -eo user:20,pid,comm` | 필요한 세 열만 나오고 계정 이름이 잘리지 않음 | `ps aux`도 됨. 여덟 자가 넘는 이름은 잘림 |
+| root 프로세스 종료 거부 | `kill PID` | 실행 계정이 다르면 막힌다는 것을 메시지로 확인 | `kill -0 PID`도 됨. 신호를 보내지 않고 보낼 수 있는지만 검사 |
+
+대표로 소속 확인을 비교한 출력입니다. 둘 다 `devteam` 소속을 보여 주지만, 권한 문제에서 번호와 기본 그룹까지 확인할 수 있는 것은 `id`입니다.
+
+```text
+$ id devuser
+uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
+$ groups devuser
+devuser : devuser devteam
+```
+
+프로세스 확인에서는 차이가 더 큽니다. `guestuser`는 아홉 글자라서 `ps aux`에서는 `guestus+`로 잘립니다.
+
+```text
+$ ps aux | grep '[s]leep 300' | grep -v sudo
+guestus+     351  0.0  0.0   2800  1676 ?        S    04:34   0:00 sleep 300
+$ ps -eo user:20,pid,comm | grep sleep
+guestuser                351 sleep
+```
+
+이 비교 출력은 2026-12-30에 `ubuntu:22.04` 새 컨테이너에서 `scripts/setup.sh`를 실행한 뒤 얻었습니다.
+
 ## 2. 계정과 그룹
 
 `useradd`의 `-m`은 홈 디렉토리 생성, `-s /bin/bash`는 로그인 셸 지정, `-G devteam`은 추가 그룹 지정입니다. `su`로 전환할 때 필요해서 두 계정에 `passwd`로 암호를 정했습니다.

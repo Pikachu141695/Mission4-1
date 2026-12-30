@@ -65,7 +65,7 @@ sudo -u guestuser ls shared
 | 읽기 전용 파일 두 번 삭제 결과와 달랐던 이유(디렉토리 권한) | O | 파일은 두 번 다 444, 디렉토리만 755에서 555 | [설명](#두-번의-삭제-결과가-달랐던-이유), [기록](docs/checklist.md#5-읽기-전용-파일-삭제-실험) |
 | 공유 디렉토리: 그룹 계정의 성공 화면과 그룹 밖의 거부 화면 | O | 성공은 `-rw-rw-r-- 1 devuser devteam`, 거부는 `Permission denied` | [성공](docs/checklist.md#devuser-접근-읽기와-쓰기-성공), [거부](docs/checklist.md#guestuser-접근-거부) |
 | 프로세스의 실행 계정을 확인한 출력 | O | `root                     432 sleep` | [기록](docs/checklist.md#8-프로세스-실행-계정) |
-| 각 항목을 확인할 때 사용한 명령어 | O | 체크리스트 둘째 열과 기록의 입력 줄 | [표](docs/checklist.md#1-점검-체크리스트) |
+| 각 항목을 확인할 때 사용한 명령어 | O | 체크리스트 둘째 열과 기록의 입력 줄 | [표](docs/checklist.md#1-점검-체크리스트), [고른 이유](docs/checklist.md#확인-명령어를-고른-이유) |
 | 읽기, 실행, 진입 거부의 오류 메시지 원문 | O | `cat: notes.txt: Permission denied`, `-bash: cd: box: Permission denied` | [읽기](docs/failure-recovery.md#1-읽기-거부), [실행](docs/failure-recovery.md#2-실행-거부), [진입](docs/failure-recovery.md#3-디렉토리-진입-거부) |
 | 각 거부를 복구한 명령어 | O | `chmod u+r notes.txt`, `chmod u+x run.sh`, `chmod u+x box` | [표](docs/failure-recovery.md#한눈에-보기) |
 | 같은 메시지의 원인을 가른 확인 명령어와 점검 절차 | O | `namei -l`이 `data.txt - Permission denied`에서 멈춤 | [원인 구분](docs/failure-recovery.md#4-같은-문구-다른-원인), [절차](docs/failure-recovery.md#점검-절차) |
@@ -465,6 +465,31 @@ drwxr-x--- labuser labuser practice
 **한계와 규모.** 구성원끼리는 서로의 파일을 지울 수 있습니다(디렉토리에 w가 있음). 막으려면 sticky bit를 더해 3770으로 합니다([비교](#sticky-bit)). 새 파일이 664인 것은 만든 계정의 umask가 0002이기 때문이고, umask가 022인 계정이 만들면 644가 되어 다른 구성원이 내용을 고칠 수 없습니다([umask와 chmod](docs/extra.md#umask와-chmod)). 팀이나 인원이 늘어날 때는 [규모가 커지면](docs/extra.md#규모가-커지면-두-번째-팀과-100명)에 정리했습니다.
 
 **바꾸면.** 그룹 자리를 5로 바꾸면 구성원도 파일을 만들지 못합니다([확인](docs/checklist.md#거부를-만드는-자리)).
+
+### 권한을 제한해서 생긴 불편
+
+권한을 좁히면 남의 실수와 접근이 막히는 만큼, 일해야 하는 사람도 절차를 더 거쳐야 합니다. 이 실습에서는 다음 불편이 있었습니다.
+
+| 제한 | 높아진 보안 | 실습에서 생긴 불편 | 줄이는 방법 |
+|---|---|---|---|
+| `shared`를 `root:devteam` 2770으로 설정 | 그룹 밖 계정은 목록도 못 봄 | 디렉토리를 만든 `labuser`도 `ls`가 거부됨 | 필요한 사람을 `devteam`에 추가 |
+| 접근을 그룹 소속으로만 허용 | 허용할 사람을 한곳에서 관리 | `devteam`에 추가한 뒤에도 쓰던 셸에서는 계속 거부됨. 새로 로그인해야 함 | 추가한 뒤 바로 다시 로그인 |
+| `shared`의 소유자를 `root`로 설정 | 구성원이 777로 열 수 없음 | 권한을 바꿀 때마다 `sudo`가 필요함 | 바꿀 일이 드문 설정에만 적용 |
+| 실습 디렉토리를 555로 설정 | 읽기 전용 파일이 지워지지 않음 | 주인인 `labuser`도 파일을 지우거나 새로 만들지 못함. 755로 되돌려야 함 | 보관이 끝난 자료에만 적용 |
+
+두 번째가 가장 알아채기 어려운 불편입니다. `id labuser`에는 `devteam`이 보이는데 접근은 거부됩니다.
+
+```text
+labuser@m41-lab:/srv/practice$ sudo usermod -aG devteam labuser
+labuser@m41-lab:/srv/practice$ id labuser
+uid=1000(labuser) gid=1000(labuser) groups=1000(labuser),27(sudo),1001(devteam)
+labuser@m41-lab:/srv/practice$ id
+uid=1000(labuser) gid=1000(labuser) groups=1000(labuser),27(sudo)
+labuser@m41-lab:/srv/practice$ ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+```
+
+불편하다고 777로 열면 [남의 파일이 지워지는 위험](#777-권한이-위험한-이유)이 생깁니다. 그래서 권한을 넓히지 않고, 필요한 사람만 그룹에 넣는 방법을 골랐습니다. 다시 로그인한 뒤 접근된 기록은 [거부 기록 5장](docs/failure-recovery.md#5-그룹에-넣었는데도-거부되는-경우)에 있습니다.
 
 ## 목표 4. 같은 거부 문구와 서로 다른 원인
 
